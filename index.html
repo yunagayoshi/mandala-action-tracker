@@ -100,7 +100,7 @@ code{background:#eef4f3;padding:1px 5px;border-radius:4px;font-size:12px}
    <div id="inputGrid" class="mandala"></div>
    <div class="right"><button class="btn sub" id="clearA">クリア</button><button class="btn" id="saveA">登録</button></div>
   </div>
-  <div class="card"><h3 style="margin-top:0">選択内容</h3><div id="selectedCells" class="chips"></div><p id="periodInfo" class="small"></p></div>
+  <div class="card"><h3 style="margin-top:0">選択内容</h3><div id="selectedCells" class="chips"></div><p id="periodInfo" class="small"></p><h3>まだ触れていないカテゴリ</h3><div id="emptyBlocks" class="chips"></div></div>
  </div></section>
 
  <section id="mandala" class="view">
@@ -433,6 +433,12 @@ function renderInput(){
   ['editPeriod','delPeriod'].forEach(id=>$('#'+id).disabled=!p);
   renderGrid($('#inputGrid'),m,'select',p?state.scores[p.id]:emptyScore());
   renderSelected();
+  const eb=$('#emptyBlocks');
+  if(m&&p){
+    const s=state.scores[p.id]||emptyScore(),outer=[10,13,16,37,43,64,67,70];
+    const empty=(s.blocks||[]).map((b,i)=>({b,name:m.grid[outer[i]]||'未設定'})).filter(x=>!x.b.active);
+    eb.innerHTML=empty.length?empty.map(x=>`<span class="chip">${esc(x.name)}</span>`).join(''):'<span class="small">全カテゴリに触れています。</span>';
+  }else eb.innerHTML='<span class="small">期間を選ぶと表示されます。</span>';
 }
 function renderGrid(el,m,mode,score){
   el.innerHTML='';if(!m)return;score=score||emptyScore();
