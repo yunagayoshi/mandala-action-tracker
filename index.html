@@ -97,6 +97,7 @@ code{background:#eef4f3;padding:1px 5px;border-radius:4px;font-size:12px}
    </div>
    <div class="field"><label>数値実績・メモ（任意）</label><textarea id="aMemo" placeholder="制作1点、30分、気づきなど"></textarea></div>
    <p class="small">下の曼荼羅から行動セルを1つ、または2つタップして選択してください。2セルの場合は各0.5ポイントです。</p>
+   <div id="selectedFull" class="chips" style="margin-bottom:8px"></div>
    <div id="inputGrid" class="mandala"></div>
    <div class="right"><button class="btn sub" id="clearA">クリア</button><button class="btn" id="saveA">登録</button></div>
   </div>
@@ -451,7 +452,8 @@ function renderGrid(el,m,mode,score){
     if(i===40)d.classList.add('center');
     if(outer.includes(i))d.classList.add('factor');
     if(state.selected.includes(i)&&mode==='select')d.classList.add('selected');
-    d.textContent=m.grid[i]||((mode==='edit'&&(i===40||actionSet.has(i)||centralFactor(i)))?'+':'');
+    d.textContent=m.grid[i]?shortLabel(m.grid[i]):((mode==='edit'&&(i===40||actionSet.has(i)||centralFactor(i)))?'+':'');
+    d.title=m.grid[i]||'';
     if(actionSet.has(i)){
       const n=score.effectiveCounts?.[i]??score.counts[i]??0;
       if(n>0)paint(d,heat(n),n,'点');
@@ -478,11 +480,15 @@ function toggleCell(i){
   else return toast('選択できるセルは2つまでです。',true);
   renderInput();
 }
+const SHORT={'ランニング':'ラン','ウォーキング':'歩く','ストレッチ':'伸ばす','階段を使う':'階段','姿勢を整える':'姿勢','体の調子を確かめる':'調子','スポーツを楽しむ':'スポーツ','良い睡眠をとる':'睡眠','昼寝・仮眠':'昼寝','栄養のある食事をとる':'栄養','ゆっくり食事を楽しむ':'食事','お風呂にゆっくり入る':'風呂','何もしない・ぼーっとする':'ぼーっと','デジタルデトックス':'デトックス','マッサージを受ける':'マッサージ','家族で食事する':'家族食事','パートナーと話す':'会話','子どもと遊ぶ':'遊ぶ','子どもの話を聞く':'聞く','家族で出かける':'お出かけ','家事を分担する':'家事','ありがとうを伝える':'感謝','親・親戚に連絡する':'連絡','友達と会う':'会う','友達に連絡する':'連絡','新しい人と話す':'新しい人','趣味の会を開く・参加する':'趣味の会','イベントで人と話す':'イベント','感謝を伝える':'感謝','誰かを手伝う':'手伝う','SNSで交流する':'SNS','絵を描く':'描く','新しい作品を作る':'新作','noteを書く':'note','作品を発表・出品する':'発表','気になる場所を調べる':'調べる','新しい技法を試す':'技法','写真・素材を集める':'素材','アイデアをメモする':'メモ','本を読む':'読書','Audibleを聴く':'Audible','色彩・デザインを学ぶ':'色彩','動画で学ぶ':'動画','展示・美術館に行く':'展示','知らない分野に触れる':'未知','学びを言葉にする':'言葉化','感謝・振り返りの時間を持つ':'振り返り','本業の仕事をする':'本業','家計を見直す':'家計','貯蓄・投資する':'投資','料理・家事をする':'料理','部屋を整える・掃除する':'掃除','持ち物を減らす':'減らす','道具・身の回りを整える':'道具','手続き・将来の計画を進める':'計画','旅に出る':'旅','自然の中を歩く':'自然','美しい景色を見る':'景色','カフェで過ごす':'カフェ','ゲームをする':'ゲーム','映画・動画を楽しむ':'映画','音楽を楽しむ':'音楽','新しい場所へ行く':'新地','自分らしく生きる':'自分らしく','交友関係':'交友','創作・好奇心':'創作','稼ぐ・暮らし':'暮らし','遊び・自然':'遊び'};
+function shortLabel(t){return SHORT[t]||(t.length>6?t.slice(0,6):t);}
 function renderSelected(){
   const m=current();
-  $('#selectedCells').innerHTML=state.selected.length&&m
+  const html=state.selected.length&&m
     ?state.selected.map(i=>`<span class="chip">${esc(m.grid[i])}（${state.selected.length===2?'0.5':'1'}点）</span>`).join('')
     :'<span class="small">未選択</span>';
+  $('#selectedCells').innerHTML=html;
+  const sf=$('#selectedFull');if(sf)sf.innerHTML=state.selected.length&&m?html:'';
 }
 function run(fn){try{return fn();}catch(e){toast(e.message||String(e),true);throw e;}}
 function cellModal(i){
