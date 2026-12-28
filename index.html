@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mandala Action Tracker</title>
+<style>
+:root{--teal:#0f766e;--teal2:#14b8a6;--ink:#16302e;--muted:#64748b;--line:#d8e5e3;--bg:#f5f8f7;--danger:#b42318}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans-serif}
+.top{position:sticky;top:0;z-index:10;background:#073f3b;color:#fff;padding:12px 16px 8px;box-shadow:0 2px 12px #0002}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top h1{font-size:18px;margin:0}
+.sync{font-size:11px;color:#bce8e3;white-space:nowrap}
+.tabs{display:flex;gap:4px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{background:transparent;color:#d5f5f1;border:0;padding:9px 11px;border-radius:8px;font:inherit;font-size:14px;white-space:nowrap;cursor:pointer}
+.tabs button.on{background:#ffffff26;color:#fff;font-weight:700}
+.wrap{max-width:1220px;margin:auto;padding:16px}
+.view{display:none}.view.on{display:block}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 3px 14px #1232;margin-bottom:16px}
+.bar{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.grow{flex:1}.field{display:flex;flex-direction:column;gap:5px;min-width:140px;margin:8px 0}
+.field label{font-size:12px;color:var(--muted)}
+input,select,textarea{font:inherit;border:1px solid #bfd1cf;border-radius:8px;padding:10px;background:#fff;color:var(--ink);width:100%}
+textarea{min-height:70px;resize:vertical}
+.btn{border:0;border-radius:9px;padding:11px 15px;background:var(--teal);color:#fff;font-weight:650;cursor:pointer;font:inherit}
+.btn.sub{background:#e4f3f1;color:#075c56}.btn.ghost{background:#fff;color:var(--teal);border:1px solid #a8cfca}
+.btn.danger{background:#fff1f0;color:var(--danger);border:1px solid #f3b7b1}.btn:disabled{opacity:.45}
+.score{font-size:30px;font-weight:800;color:var(--teal)}
+.small{font-size:12px;color:var(--muted);line-height:1.6}
+.banner{background:#fff7e6;border:1px solid #f0d9a0;border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:13px;line-height:1.6}
+.banner button{margin-left:8px}
+.mandala{display:grid;grid-template-columns:repeat(9,1fr);width:100%;border:3px solid #174e49;background:#174e49;gap:1px}
+.cell{aspect-ratio:1;background:#fff;border:0;padding:2px;font-size:clamp(8px,2.4vw,11px);line-height:1.2;text-align:center;display:flex;align-items:center;justify-content:center;white-space:pre-wrap;word-break:break-word;overflow:hidden;cursor:pointer;position:relative;font-family:inherit;color:var(--ink)}
+@media(min-width:700px){.cell{font-size:11px;padding:5px}}
+.cell:nth-child(3n){border-right:2px solid #174e49}.cell:nth-child(9n){border-right:0}
+.cell.row3,.cell.row6{border-bottom:2px solid #174e49}
+.cell.center{background:#dff3f0;color:#074e49;font-weight:750}
+.cell.factor{background:#dff3f0;color:#074e49;font-weight:700;cursor:default}
+.cell.selected{outline:4px solid #f59e0b;outline-offset:-4px}
+.cell .n{position:absolute;right:1px;bottom:0;font-size:8px;background:#ffffffd9;color:#075f58;border-radius:9px;padding:0 3px}
+.legend{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);margin-top:8px}
+.sw{width:22px;height:10px;border-radius:2px}
+.split{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,.8fr);gap:16px}
+.history-date{font-weight:750;color:var(--teal);margin:16px 0 6px}
+.action{border-left:4px solid var(--teal2);padding:9px 10px;background:#f7fbfa;margin:6px 0;border-radius:0 8px 8px 0}
+.action-top{display:flex;justify-content:space-between;gap:8px}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+.chip{font-size:11px;background:#dff3f0;color:#075f58;padding:3px 7px;border-radius:99px}
+.icon{border:0;background:transparent;color:var(--teal);cursor:pointer;padding:6px;font:inherit}
+.empty{text-align:center;color:var(--muted);padding:30px}
+.toast{position:fixed;left:50%;transform:translate(-50%,10px);bottom:18px;background:#123f3b;color:#fff;padding:11px 16px;border-radius:9px;opacity:0;transition:.2s;z-index:30;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.overlay{position:fixed;inset:0;background:#001b1999;display:none;align-items:center;justify-content:center;padding:18px;z-index:20}
+.overlay.on{display:flex}
+.modal{width:min(520px,100%);background:#fff;border-radius:14px;padding:18px;max-height:90vh;overflow:auto}
+.modal h3{margin-top:0}.right{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
+.loader{position:fixed;inset:0;background:#fff9;display:none;place-items:center;z-index:50;font-weight:700;color:var(--teal)}
+.loader.on{display:grid}
+.rank-row{display:grid;grid-template-columns:55px minmax(160px,1.2fr) minmax(170px,1fr) 110px 100px;gap:10px;align-items:center;padding:12px;border-bottom:1px solid var(--line)}
+.rank-no{font-size:22px;font-weight:800;color:var(--teal)}
+.rank-points{font-size:20px;font-weight:800;text-align:right;color:var(--teal)}
+ol.steps{font-size:13px;line-height:1.8;padding-left:20px}
+code{background:#eef4f3;padding:1px 5px;border-radius:4px;font-size:12px}
+@media(max-width:800px){.wrap{padding:10px}.split{grid-template-columns:1fr}.card{padding:12px}}
+@media(max-width:700px){.rank-row{grid-template-columns:45px 1fr 85px}.rank-period,.rank-blocks{grid-column:2/4}.rank-points{grid-column:3;grid-row:1}}
+</style></head><body>
+<header class="top">
+ <div class="top-row"><h1>Mandala Action Tracker <span class="small" style="color:#bce8e3">v2.0.0</span></h1><span class="sync" id="syncStatus"></span></div>
+ <nav class="tabs">
+  <button class="on" data-view="input">行動入力</button>
+  <button data-view="mandala">曼荼羅リスト</button>
+  <button data-view="history">実行記録</button>
+  <button data-view="ranking">得点ランキング</button>
+  <button data-view="data">データ・設定</button>
+ </nav>
+</header>
+<main class="wrap">
+ <div id="setupBanner" class="banner" style="display:none">
+  GitHub同期が未設定のため、<b>ローカル試用モード</b>（この端末のlocalStorage保存）で動いています。複数端末で使うには、データ・設定タブでFine-grained PATを設定してください。
+  <button class="btn sub" onclick="showView('data')">設定する</button>
+ </div>
+
+ <section id="input" class="view on"><div class="split">
+  <div class="card"><h2 style="margin-top:0">行動を記録</h2>
+   <div class="bar">
+    <div class="field grow"><label>書き込み先の曼荼羅</label><select id="aMandala"></select></div>
+    <div class="field grow"><label>実行期間</label><select id="aPeriod"></select></div>
+   </div>
+   <div class="bar">
+    <button class="btn sub" id="newPeriod">期間を追加</button>
+    <button class="btn ghost" id="editPeriod">期間を編集</button>
+    <button class="btn danger" id="delPeriod">期間を削除</button>
+   </div>
+   <div class="bar">
+    <div class="field"><label>実施日</label><input id="aDate" type="date"></div>
+    <div class="field grow"><label>行動内容</label><input id="aContent" placeholder="実際に行ったこと"></div>
+   </div>
+   <div class="field"><label>数値実績・メモ（任意）</label><textarea id="aMemo" placeholder="制作1点、30分、気づきなど"></textarea></div>
+   <p class="small">下の曼荼羅から行動セルを1つ、または2つタップして選択してください。2セルの場合は各0.5ポイントです。</p>
+   <div id="inputGrid" class="mandala"></div>
+   <div class="right"><button class="btn sub" id="clearA">クリア</button><button class="btn" id="saveA">登録</button></div>
+  </div>
+  <div class="card"><h3 style="margin-top:0">選択内容</h3><div id="selectedCells" class="chips"></div><p id="periodInfo" class="small"></p></div>
+ </div></section>
+
+ <section id="mandala" class="view">
+  <div class="card"><div class="bar">
+   <div class="field grow"><label>表示する曼荼羅</label><select id="mSelect"></select></div>
+   <button class="btn" id="newM">新規作成</button>
+   <button class="btn sub" id="dupM">複製</button>
+   <button class="btn ghost" id="editM">名前変更</button>
+   <button class="btn danger" id="delM">削除</button>
+  </div></div>
+  <div id="mSummary"></div>
+  <div class="card"><div id="mainGrid" class="mandala"></div>
+   <div class="legend"><span>少</span><span class="sw" style="background:#e7f6f4"></span><span class="sw" style="background:#b8e5df"></span><span class="sw" style="background:#72cfc4"></span><span class="sw" style="background:#2ba99d"></span><span class="sw" style="background:#08766e"></span><span>多</span></div>
+   <p class="small">行動セルはそのセルのポイント、各ブロック中央と中央ブロックは8ブロック間の相対的な得点で着色します。セルをタップすると編集できます。</p>
+  </div>
+ </section>
+
+ <section id="history" class="view">
+  <div class="card"><div class="bar">
+   <div class="field grow"><label>曼荼羅</label><select id="hMandala"></select></div>
+   <div class="field grow"><label>実行期間</label><select id="hPeriod"></select></div>
+   <div class="field"><label>表示順</label><select id="hOrder"><option value="desc">新しい順</option><option value="asc">古い順</option></select></div>
+  </div></div>
+  <div id="historySummary"></div>
+  <div class="card" id="historyList"></div>
+ </section>
+
+ <section id="ranking" class="view"><div class="card">
+  <h2 style="margin-top:0">実行期間別・合計得点ランキング</h2>
+  <p class="small">すべての曼荼羅の実行期間を、バランス係数適用後の合計得点で比較します。各セルの1点目は100％加算され、2点目以降は同じブロック内で同程度まで進んだ他セルが多いほど加算率が20％から100％へ上がります。</p>
+  <div id="rankingList"></div>
+ </div></section>
+
+ <section id="data" class="view">
+  <div class="card"><h2 style="margin-top:0">GitHub同期設定</h2>
+   <p class="small">データは非公開リポジトリ <code>yunagayoshi/mandala-action-tracker-data</code> の <code>data.json</code> に保存します。トークンはこの端末のlocalStorageにのみ保存され、コードやリポジトリには含まれません。</p>
+   <ol class="steps">
+    <li>GitHubで非公開リポジトリ <code>mandala-action-tracker-data</code> を作成する（README付きで初期化）</li>
+    <li>Settings → Developer settings → Fine-grained tokens でトークンを作成する</li>
+    <li>Repository access は「Only select repositories」で上記リポジトリだけを選ぶ</li>
+    <li>Permissions の Contents を「Read and write」にする</li>
+    <li>発行されたトークンを下に貼り付けて保存する（端末ごとに設定）</li>
+   </ol>
+   <div class="field"><label>Fine-grained PAT</label><input id="cfgToken" type="password" autocomplete="off" placeholder="github_pat_..."></div>
+   <div class="bar">
+    <div class="field grow"><label>オーナー</label><input id="cfgOwner" value="yunagayoshi"></div>
+    <div class="field grow"><label>データリポジトリ</label><input id="cfgRepo" value="mandala-action-tracker-data"></div>
+    <div class="field"><label>ブランチ</label><input id="cfgBranch" value="main"></div>
+   </div>
+   <div class="right">
+    <button class="btn danger" id="cfgClear">トークンを消去</button>
+    <button class="btn ghost" id="cfgReload">GitHubから再読込</button>
+    <button class="btn" id="cfgSave">保存して接続</button>
+   </div>
+   <p class="small" id="cfgStatus"></p>
+  </div>
+  <div class="card"><h2 style="margin-top:0">既存データの移行・バックアップ</h2>
+   <p class="small">旧GAS版スプレッドシートの Mandalas / Periods / Actions シートをそれぞれCSVで書き出して選択するか、JSONファイルを選択してください。既存IDのデータはスキップします。複数ファイルの同時選択もできます。</p>
+   <div class="field"><label>インポート（CSV / JSON、複数可）</label><input id="importFile" type="file" accept=".csv,.json,application/json,text/csv" multiple></div>
+   <div class="right">
+    <button class="btn ghost" id="exportCsv">CSVを書き出す（3ファイル）</button>
+    <button class="btn sub" id="exportJson">JSONを書き出す</button>
+   </div>
+   <p class="small" id="importStatus"></p>
+  </div>
+ </section>
+</main>
+<div id="modal" class="overlay"><div class="modal"><h3 id="modalTitle"></h3><div id="modalBody"></div>
+ <div class="right"><button class="btn ghost" id="modalCancel">キャンセル</button><button class="btn" id="modalOk">保存</button></div></div></div>
+<div id="toast" class="toast"></div><div id="loader" class="loader">処理中...</div>
+<script>
+'use strict';
+/* ===== 得点計算（Code.gs v1.3.0 から完全移植） ===== */
+const BONUS={3:.10,4:.20,5:.30,6:.40,7:.50,8:.75};
+const CENTRAL_BONUS={3:.15,4:.30,5:.45,6:.60,7:.75,8:1.00};
+const BLOCK_COMPLETE=8, MANDALA_COMPLETE=20;
+function balancedCellPoints(index,blockCells,counts){
+  const amount=counts[index]||0; if(amount<=1) return amount;
+  let value=1,depth=1;
+  while(depth<amount-1e-9){
+    const chunk=Math.min(.5,amount-depth);
+    const support=blockCells.filter(i=>i!==index&&(counts[i]||0)>=depth-1e-9).length;
+    const coefficient=.2+.8*(support/7);
+    value+=chunk*coefficient; depth+=chunk;
+  }
+  return value;
+}
+function scoreActions(actions){
+  const counts=Array(81).fill(0),effectiveCounts=Array(81).fill(0);
+  actions.forEach(a=>{const w=a.cells.length===2?.5:1;a.cells.forEach(c=>counts[c]+=w);});
+  const blocks=[]; let total=0,baseTotal=0,activeBlocks=0;
+  for(let br=0;br<3;br++)for(let bc=0;bc<3;bc++){
+    if(br===1&&bc===1)continue;
+    const cells=[];for(let r=0;r<3;r++)for(let c=0;c<3;c++){if(r===1&&c===1)continue;cells.push((br*3+r)*9+(bc*3+c));}
+    const raw=cells.reduce((s,i)=>s+counts[i],0);
+    cells.forEach(i=>effectiveCounts[i]=balancedCellPoints(i,cells,counts));
+    const effective=cells.reduce((s,i)=>s+effectiveCounts[i],0);
+    const active=cells.filter(i=>counts[i]>0).length;
+    const bonus=effective*(BONUS[active]||0), complete=active===8?BLOCK_COMPLETE:0;
+    const score=effective+bonus+complete;
+    if(active)activeBlocks++; baseTotal+=effective; total+=score;
+    blocks.push({br,bc,cells,raw,effective,active,bonus,complete,score});
+  }
+  const central=baseTotal*(CENTRAL_BONUS[activeBlocks]||0)+(activeBlocks===8?MANDALA_COMPLETE:0);
+  return {counts,effectiveCounts,blocks,activeBlocks,baseTotal,total:total+central,central};
+}
+
+/* ===== データ層（GitHub API / ローカル試用） ===== */
+const LS_SETTINGS='mandala-settings', LS_CACHE='mandala-data-cache', LS_SHA='mandala-data-sha';
+let db={mandalas:[],periods:[],actions:[]};
+let state={scores:{},current:'',period:'',selected:[],editAction:''};
+let settings=loadSettings();
+let remoteSha=localStorage.getItem(LS_SHA)||null;
+let saveChain=Promise.resolve();
+
+function loadSettings(){
+  try{return Object.assign({token:'',owner:'yunagayoshi',repo:'mandala-action-tracker-data',branch:'main',path:'data.json'},JSON.parse(localStorage.getItem(LS_SETTINGS)||'{}'));}
+  catch(e){return{token:'',owner:'yunagayoshi',repo:'mandala-action-tracker-data',branch:'main',path:'data.json'};}
+}
+function saveSettings(){localStorage.setItem(LS_SETTINGS,JSON.stringify(settings));}
+function uid(){return crypto.randomUUID?crypto.randomUUID():'id-'+Date.now()+'-'+Math.random().toString(16).slice(2);}
+function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;}
+function syncFactors(g){const central=[30,31,32,39,41,48,49,50],outer=[10,13,16,37,43,64,67,70];central.forEach((idx,i)=>g[outer[i]]=g[idx]||'');}
+function normalizeGrid(g){const out=Array(81).fill('');(Array.isArray(g)?g:[]).slice(0,81).forEach((v,i)=>out[i]=String(v||'').trim());syncFactors(out);return out;}
+function centralFactor(i){const r=Math.floor(i/9),c=i%9;return r>=3&&r<=5&&c>=3&&c<=5&&i!==40;}
+function actionCells(){return Array.from({length:81},(_,i)=>i).filter(i=>![10,13,16,37,40,43,64,67,70].includes(i)&&!centralFactor(i));}
+function normalizeDb(d){
+  d=d||{};
+  return {
+    mandalas:(d.mandalas||[]).map(m=>({id:String(m.id),name:String(m.name||''),grid:normalizeGrid(m.grid),createdAt:String(m.createdAt||''),updatedAt:String(m.updatedAt||'')})),
+    periods:(d.periods||[]).map(p=>({id:String(p.id),mandalaId:String(p.mandalaId),name:String(p.name||''),start:String(p.start||'').slice(0,10),end:String(p.end||'').slice(0,10),createdAt:String(p.createdAt||''),updatedAt:String(p.updatedAt||'')})),
+    actions:(d.actions||[]).map(a=>({id:String(a.id),mandalaId:String(a.mandalaId),periodId:String(a.periodId),date:String(a.date||'').slice(0,10),content:String(a.content||''),memo:String(a.memo||''),cells:(a.cells||[]).filter(v=>v!==''&&v!=null).map(Number),createdAt:String(a.createdAt||''),updatedAt:String(a.updatedAt||'')}))
+  };
+}
+function computeScores(){
+  state.scores={};
+  db.periods.forEach(p=>state.scores[p.id]=scoreActions(db.actions.filter(a=>a.periodId===p.id)));
+  db.mandalas.forEach(m=>state.scores['all:'+m.id]=scoreActions(db.actions.filter(a=>a.mandalaId===m.id)));
+}
+function setSync(msg){document.getElementById('syncStatus').textContent=msg;}
+function cacheLocal(){localStorage.setItem(LS_CACHE,JSON.stringify(db));if(remoteSha)localStorage.setItem(LS_SHA,remoteSha);}
+
+function ghHeaders(){return {'Authorization':'Bearer '+settings.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};}
+function ghUrl(){return `https://api.github.com/repos/${encodeURIComponent(settings.owner)}/${encodeURIComponent(settings.repo)}/contents/${settings.path}`;}
+function b64encodeUtf8(s){const bytes=new TextEncoder().encode(s);let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));return btoa(bin);}
+function b64decodeUtf8(b64){const bin=atob(b64.replace(/\s/g,''));const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));return new TextDecoder().decode(bytes);}
+
+async function ghFetch(){
+  const res=await fetch(`${ghUrl()}?ref=${encodeURIComponent(settings.branch)}`,{headers:ghHeaders(),cache:'no-store'});
+  if(res.status===404)return null;
+  if(!res.ok)throw new Error('GitHub読込エラー ('+res.status+')');
+  const j=await res.json();
+  return {sha:j.sha,data:normalizeDb(JSON.parse(b64decodeUtf8(j.content)))};
+}
+async function ghPut(data,sha){
+  const body={message:'Update data.json ('+stamp()+')',content:b64encodeUtf8(JSON.stringify(data,null,2)),branch:settings.branch};
+  if(sha)body.sha=sha;
+  const res=await fetch(ghUrl(),{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},ghHeaders()),body:JSON.stringify(body)});
+  return res;
+}
+function mergeDb(remote,local){
+  const merge=(r,l)=>{const map=new Map(r.map(x=>[x.id,x]));l.forEach(x=>map.set(x.id,x));return [...map.values()];};
+  return {mandalas:merge(remote.mandalas,local.mandalas),periods:merge(remote.periods,local.periods),actions:merge(remote.actions,local.actions)};
+}
+async function pushRemote(){
+  if(!settings.token){cacheLocal();setSync('ローカル試用モード');return;}
+  setSync('同期中…');
+  let res=await ghPut(db,remoteSha);
+  let tries=0;
+  while((res.status===409||res.status===422)&&tries<2){
+    tries++;
+    const remote=await ghFetch();
+    if(remote){db=mergeDb(remote.data,db);remoteSha=remote.sha;computeScores();renderAll();}
+    else remoteSha=null;
+    res=await ghPut(db,remoteSha);
+  }
+  if(!res.ok)throw new Error('GitHub保存エラー ('+res.status+')');
+  const j=await res.json();
+  remoteSha=j.content.sha;cacheLocal();setSync('GitHub保存済み '+stamp().slice(11,16));
+}
+function persist(){
+  cacheLocal();
+  saveChain=saveChain.then(()=>pushRemote()).catch(e=>{setSync('同期エラー');toast(e.message||String(e),true);});
+  return saveChain;
+}
+async function loadRemote(){
+  if(!settings.token){setSync('ローカル試用モード');return;}
+  setSync('読込中…');
+  const remote=await ghFetch();
+  if(remote){db=remote.data;remoteSha=remote.sha;}
+  else{remoteSha=null;await pushRemote();}
+  cacheLocal();computeScores();ensureSelection();syncSelects();renderAll();
+  setSync('GitHub接続済み');
+}
+
+/* ===== CRUD（Code.gs の検証・挙動を移植） ===== */
+function saveMandala(payload){
+  if(!String(payload.name||'').trim())throw new Error('曼荼羅名を入力してください。');
+  const grid=normalizeGrid(payload.grid);
+  if(!grid[40])throw new Error('中央に目標を入力してください。');
+  const now=stamp();
+  if(payload.id){
+    const m=db.mandalas.find(x=>x.id===payload.id);
+    if(!m)throw new Error('曼荼羅が見つかりません。');
+    const changed=actionCells().filter(i=>String(m.grid[i]||'')!==String(grid[i]||''));
+    m.name=String(payload.name).trim();m.grid=grid;m.updatedAt=now;
+    if(changed.length)unlinkChangedCells(m.id,changed);
+    return{id:m.id,unlinkedCells:changed.length};
+  }
+  const m={id:uid(),name:String(payload.name).trim(),grid,createdAt:now,updatedAt:now};
+  db.mandalas.push(m);return{id:m.id,unlinkedCells:0};
+}
+function unlinkChangedCells(mandalaId,changed){
+  const set=new Set(changed.map(Number));
+  db.actions.forEach(a=>{
+    if(a.mandalaId!==mandalaId)return;
+    const cells=a.cells.filter(c=>!set.has(c));
+    if(cells.length!==a.cells.length){a.cells=cells;a.updatedAt=stamp();}
+  });
+}
+function duplicateMandala(id,name){
+  const src=db.mandalas.find(m=>m.id===String(id));
+  if(!src)throw new Error('複製元が見つかりません。');
+  return saveMandala({name:name||src.name+'（複製）',grid:[...src.grid]});
+}
+function deleteMandala(id){
+  if(!db.mandalas.some(m=>m.id===String(id)))throw new Error('曼荼羅が見つかりません。');
+  db.mandalas=db.mandalas.filter(m=>m.id!==String(id));
+  db.periods=db.periods.filter(p=>p.mandalaId!==String(id));
+  db.actions=db.actions.filter(a=>a.mandalaId!==String(id));
+}
+function savePeriod(payload){
+  const m=db.mandalas.find(x=>x.id===String(payload.mandalaId));
+  if(!m)throw new Error('曼荼羅を選択してください。');
+  if(!payload.start||!payload.end||payload.start>payload.end)throw new Error('期間を正しく入力してください。');
+  const name=String(payload.name||'').trim()||`${payload.start}〜${payload.end}`,now=stamp();
+  if(payload.id){
+    const p=db.periods.find(x=>x.id===String(payload.id));
+    if(!p)throw new Error('実行期間が見つかりません。');
+    Object.assign(p,{mandalaId:m.id,name,start:payload.start,end:payload.end,updatedAt:now});
+    return{id:p.id};
+  }
+  const p={id:uid(),mandalaId:m.id,name,start:payload.start,end:payload.end,createdAt:now,updatedAt:now};
+  db.periods.push(p);return{id:p.id};
+}
+function deletePeriod(id){
+  if(!db.periods.some(p=>p.id===String(id)))throw new Error('実行期間が見つかりません。');
+  db.periods=db.periods.filter(p=>p.id!==String(id));
+  db.actions=db.actions.filter(a=>a.periodId!==String(id));
+}
+function saveAction(payload){
+  const m=db.mandalas.find(x=>x.id===String(payload.mandalaId));
+  const period=db.periods.find(x=>x.id===String(payload.periodId)&&x.mandalaId===String(payload.mandalaId));
+  if(!m)throw new Error('書き込み先の曼荼羅を選択してください。');
+  if(!period)throw new Error('実行期間を選択してください。');
+  if(!payload.date||payload.date<period.start||payload.date>period.end)throw new Error('実施日は選択した実行期間内にしてください。');
+  if(!String(payload.content||'').trim())throw new Error('行動内容を入力してください。');
+  const cells=[...new Set((payload.cells||[]).map(Number))].filter(i=>actionCells().includes(i));
+  if(!cells.length||cells.length>2)throw new Error('行動セルを1つまたは2つ選択してください。');
+  const now=stamp();
+  const rec={mandalaId:m.id,periodId:period.id,date:payload.date,content:String(payload.content).trim(),memo:String(payload.memo||''),cells,updatedAt:now};
+  if(payload.id){
+    const a=db.actions.find(x=>x.id===String(payload.id));
+    if(!a)throw new Error('行動記録が見つかりません。');
+    Object.assign(a,rec);return{id:a.id};
+  }
+  const a=Object.assign({id:uid(),createdAt:now},rec);
+  db.actions.push(a);return{id:a.id};
+}
+function deleteAction(id){
+  if(!db.actions.some(a=>a.id===String(id)))throw new Error('行動記録が見つかりません。');
+  db.actions=db.actions.filter(a=>a.id!==String(id));
+}
+function commit(){computeScores();ensureSelection();syncSelects();renderAll();persist();}
+
+/* ===== UI ===== */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+function showView(name){
+  $$('.tabs button,.view').forEach(x=>x.classList.remove('on'));
+  document.querySelector(`[data-view="${name}"]`).classList.add('on');
+  $('#'+name).classList.add('on');
+}
+function periodsFor(id){return db.periods.filter(p=>p.mandalaId===id).sort((a,b)=>b.start.localeCompare(a.start));}
+function current(){return db.mandalas.find(m=>m.id===state.current);}
+function currentPeriod(){return db.periods.find(p=>p.id===state.period&&p.mandalaId===state.current);}
+function ensureSelection(){
+  if(!db.mandalas.some(m=>m.id===state.current))state.current=db.mandalas[0]?.id||'';
+  if(!db.periods.some(p=>p.id===state.period&&p.mandalaId===state.current))state.period=periodsFor(state.current)[0]?.id||'';
+}
+function syncSelects(){
+  ['mSelect','aMandala','hMandala'].forEach(id=>{
+    const el=$('#'+id),old=id==='hMandala'?el.value:state.current;
+    el.innerHTML=db.mandalas.length?db.mandalas.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join(''):'<option value="">曼荼羅がありません</option>';
+    el.value=db.mandalas.some(m=>m.id===old)?old:(state.current||'');
+  });
+  syncPeriodSelects();
+}
+function syncPeriodSelects(){
+  const options=(id,includeAll)=>{
+    const ps=periodsFor(id);
+    const html=(includeAll?'<option value="">全期間累計</option>':'')+ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}｜${p.start}〜${p.end}</option>`).join('');
+    return html||'<option value="">実行期間がありません</option>';
+  };
+  const ap=$('#aPeriod');ap.innerHTML=options(state.current,false);
+  if(!state.period)state.period=periodsFor(state.current)[0]?.id||'';
+  ap.value=state.period;
+  const hm=$('#hMandala').value||state.current,hp=$('#hPeriod'),old=hp.value;
+  hp.innerHTML=options(hm,true);
+  hp.value=periodsFor(hm).some(p=>p.id===old)?old:'';
+}
+function emptyScore(){return{counts:Array(81).fill(0),effectiveCounts:Array(81).fill(0),blocks:[],activeBlocks:0,central:0,total:0};}
+function renderAll(){
+  const m=current(),disabled=!m;
+  ['dupM','editM','delM','saveA'].forEach(id=>$('#'+id).disabled=disabled);
+  $('#setupBanner').style.display=settings.token?'none':'block';
+  renderMain();renderInput();renderHistory();renderRanking();
+}
+function renderMain(){
+  const m=current(),box=$('#mSummary');
+  if(!m){box.innerHTML='<div class="card empty">「新規作成」から最初の曼荼羅を作成してください。</div>';$('#mainGrid').innerHTML='';return;}
+  const s=state.scores['all:'+m.id]||emptyScore();
+  box.innerHTML=`<div class="card bar"><div class="grow"><h2 style="margin:4px 0">${esc(m.grid[40]||m.name)}</h2><div class="small">全期間累計 ・ 活動ブロック ${s.activeBlocks}/8 ・ 中央バランスボーナス ${fmt(s.central)}点</div></div><div><div class="small">総合得点</div><div class="score">${fmt(s.total)}</div></div></div>`;
+  renderGrid($('#mainGrid'),m,'edit',s);
+}
+function renderInput(){
+  const m=current(),p=currentPeriod();
+  $('#periodInfo').textContent=p?`実行期間：${p.start}〜${p.end}`:'先に実行期間を追加してください。';
+  if(m&&p&&!$('#aDate').value)$('#aDate').value=todayWithin(p);
+  $('#saveA').disabled=!m||!p;
+  ['editPeriod','delPeriod'].forEach(id=>$('#'+id).disabled=!p);
+  renderGrid($('#inputGrid'),m,'select',p?state.scores[p.id]:emptyScore());
+  renderSelected();
+}
+function renderGrid(el,m,mode,score){
+  el.innerHTML='';if(!m)return;score=score||emptyScore();
+  const actionSet=new Set(actionCells()),outer=[10,13,16,37,43,64,67,70],central=[30,31,32,39,41,48,49,50];
+  const maxBlock=Math.max(0,...(score.blocks||[]).map(b=>b.score||0));
+  for(let i=0;i<81;i++){
+    const d=document.createElement('button');d.type='button';d.className='cell';
+    if(Math.floor(i/9)===2)d.classList.add('row3');
+    if(Math.floor(i/9)===5)d.classList.add('row6');
+    if(i===40)d.classList.add('center');
+    if(outer.includes(i))d.classList.add('factor');
+    if(state.selected.includes(i)&&mode==='select')d.classList.add('selected');
+    d.textContent=m.grid[i]||((mode==='edit'&&(i===40||actionSet.has(i)||centralFactor(i)))?'+':'');
+    if(actionSet.has(i)){
+      const n=score.effectiveCounts?.[i]??score.counts[i]??0;
+      if(n>0)paint(d,heat(n),n,'点');
+      if(mode==='select')d.onclick=()=>toggleCell(i);
+      else if(mode==='edit')d.onclick=()=>cellModal(i);
+    }else{
+      const bi=outer.includes(i)?outer.indexOf(i):central.includes(i)?central.indexOf(i):-1;
+      if(bi>=0){const points=score.blocks?.[bi]?.score||0,ratio=maxBlock?points/maxBlock:0;if(points>0)paint(d,heatRatio(ratio),points,'点',ratio>=.65);}
+      if(i===40&&score.total>0){const ratio=(score.activeBlocks||0)/8;paint(d,heatRatio(Math.max(.2,ratio)),score.total,'点',ratio>=.65);}
+      if(mode==='edit'&&(i===40||centralFactor(i)))d.onclick=()=>cellModal(i);
+    }
+    el.appendChild(d);
+  }
+}
+function paint(el,color,value,suffix,dark){
+  el.style.background=color;if(dark)el.style.color='white';
+  const badge=document.createElement('span');badge.className='n';badge.textContent=`${fmt(value)}${suffix||''}`;el.appendChild(badge);
+}
+function toggleCell(i){
+  if(!current().grid[i])return toast('先に曼荼羅ビューで行動セルを入力してください。',true);
+  const p=state.selected.indexOf(i);
+  if(p>=0)state.selected.splice(p,1);
+  else if(state.selected.length<2)state.selected.push(i);
+  else return toast('選択できるセルは2つまでです。',true);
+  renderInput();
+}
+function renderSelected(){
+  const m=current();
+  $('#selectedCells').innerHTML=state.selected.length&&m
+    ?state.selected.map(i=>`<span class="chip">${esc(m.grid[i])}（${state.selected.length===2?'0.5':'1'}点）</span>`).join('')
+    :'<span class="small">未選択</span>';
+}
+function run(fn){try{return fn();}catch(e){toast(e.message||String(e),true);throw e;}}
+function cellModal(i){
+  const m=current(),isGoal=i===40,isFactor=centralFactor(i);
+  openModal(isGoal?'目標を編集':isFactor?'達成要素を編集':'行動セルを編集',
+    `<div class="field"><label>${isGoal?'中心目標':isFactor?'目標達成に必要な要素':'実現するための行動'}</label><textarea id="cellText" maxlength="120">${esc(m.grid[i]||'')}</textarea></div>${actionCells().includes(i)?'<p class="small">内容を変更すると、このセルと過去の行動記録との連携が解除されます。記録自体は残ります。</p>':''}`,
+    ()=>{const grid=[...m.grid];grid[i]=$('#cellText').value.trim();const r=run(()=>saveMandala({id:m.id,name:m.name,grid}));closeModal();commit();if(r.unlinkedCells)toast(`${r.unlinkedCells}セルの過去連携を解除しました。`);});
+}
+function mandalaModal(m){
+  openModal(m?'曼荼羅名を変更':'新しい曼荼羅',
+    `<div class="field"><label>曼荼羅名</label><input id="mmName" value="${esc(m?.name||'')}"></div>${m?'':'<div class="field"><label>中央の目標</label><textarea id="mmGoal"></textarea></div>'}`,
+    ()=>{const grid=m?[...m.grid]:Array(81).fill('');if(!m)grid[40]=$('#mmGoal').value.trim();const r=run(()=>saveMandala({id:m?.id||'',name:$('#mmName').value,grid}));state.current=r.id;state.period='';closeModal();commit();toast('保存しました。');});
+}
+function duplicateModal(){
+  const m=current();if(!m)return;
+  openModal('曼荼羅を複製',
+    `<div class="field"><label>曼荼羅名</label><input id="dupName" value="${esc(m.name)}（複製）"></div><p class="small">目標・要素・行動セルの構成だけを複製します。実行期間と行動記録は複製されません。</p>`,
+    ()=>{const r=run(()=>duplicateMandala(m.id,$('#dupName').value));state.current=r.id;state.period='';closeModal();commit();toast('複製しました。');});
+}
+function periodModal(p){
+  const m=current();if(!m)return;
+  openModal(p?'実行期間を編集':'実行期間を追加',
+    `<div class="field"><label>期間名（任意）</label><input id="ppName" value="${esc(p?.name||'')}" placeholder="8月集中期間など"></div><div class="bar"><div class="field grow"><label>開始日</label><input id="ppStart" type="date" value="${p?.start||''}"></div><div class="field grow"><label>終了日</label><input id="ppEnd" type="date" value="${p?.end||''}"></div></div>`,
+    ()=>{const r=run(()=>savePeriod({id:p?.id||'',mandalaId:m.id,name:$('#ppName').value,start:$('#ppStart').value,end:$('#ppEnd').value}));state.period=r.id;closeModal();commit();toast('実行期間を保存しました。');});
+}
+function deletePeriodUI(){
+  const p=currentPeriod();if(!p||!confirm(`「${p.name}」と、この期間の行動記録をすべて削除しますか？`))return;
+  run(()=>deletePeriod(p.id));state.period='';commit();toast('実行期間を削除しました。');
+}
+function deleteMandalaUI(){
+  const m=current();if(!m||!confirm(`「${m.name}」と、その行動記録をすべて削除しますか？`))return;
+  run(()=>deleteMandala(m.id));state.current='';state.period='';commit();toast('削除しました。');
+}
+function saveActionUI(){
+  const m=current(),p=currentPeriod();
+  if(!m||!p)return toast('曼荼羅と実行期間を選択してください。',true);
+  if(!state.selected.length)return toast('行動セルを選択してください。',true);
+  const payload={id:state.editAction,mandalaId:m.id,periodId:p.id,date:$('#aDate').value,content:$('#aContent').value,memo:$('#aMemo').value,cells:[...state.selected]};
+  run(()=>saveAction(payload));
+  clearAction();commit();toast(payload.id?'更新しました。':'行動を記録しました。');
+}
+function clearAction(){
+  state.selected=[];state.editAction='';
+  $('#aContent').value='';$('#aMemo').value='';
+  const p=currentPeriod();if(p)$('#aDate').value=todayWithin(p);
+  renderInput();$('#saveA').textContent='登録';
+}
+function renderHistory(){
+  const id=$('#hMandala').value||state.current,pid=$('#hPeriod').value;
+  const m=db.mandalas.find(x=>x.id===id),box=$('#historyList'),summary=$('#historySummary');
+  if(!m){summary.innerHTML='';box.innerHTML='<div class="empty">記録はありません。</div>';return;}
+  let arr=db.actions.filter(a=>a.mandalaId===id&&(!pid||a.periodId===pid));
+  const score=state.scores[pid||'all:'+id]||emptyScore(),period=db.periods.find(p=>p.id===pid);
+  summary.innerHTML=`<div class="card bar"><div class="grow"><div class="small">${period?`${esc(period.name)}｜${period.start}〜${period.end}`:'全実行期間'}</div><b>${esc(m.name)}</b><div class="small">行動記録 ${arr.length}件 ・ 活動ブロック ${score.activeBlocks}/8</div></div><div><div class="small">合計得点</div><div class="score">${fmt(score.total)}点</div></div></div>`;
+  arr=[...arr].sort((a,b)=>($('#hOrder').value==='asc'?1:-1)*a.date.localeCompare(b.date));
+  if(!arr.length){box.innerHTML='<div class="empty">まだ行動記録がありません。</div>';return;}
+  let last='';
+  box.innerHTML=arr.map(a=>{
+    const date=a.date===last?'':`<div class="history-date">${a.date}</div>`;last=a.date;
+    const weight=a.cells.length===2?.5:1,p=db.periods.find(x=>x.id===a.periodId);
+    return `${date}<div class="action"><div class="action-top"><div><b>${esc(a.content)}</b>${a.memo?`<div class="small">${esc(a.memo)}</div>`:''}<div class="small">${esc(p?.name||'期間未設定')}</div></div><div><button class="icon" onclick="editAction('${a.id}')">編集</button><button class="icon" onclick="removeAction('${a.id}')">削除</button></div></div><div class="chips">${a.cells.map(i=>`<span class="chip">${esc(m.grid[i]||'未分類')} ${weight}点</span>`).join('')||'<span class="chip">未分類</span>'}</div></div>`;
+  }).join('');
+}
+function renderRanking(){
+  const box=$('#rankingList');
+  const rows=db.periods.map(p=>{
+    const m=db.mandalas.find(x=>x.id===p.mandalaId),s=state.scores[p.id]||emptyScore();
+    return{p,m,s,actions:db.actions.filter(a=>a.periodId===p.id).length};
+  }).sort((a,b)=>b.s.total-a.s.total||b.actions-a.actions);
+  if(!rows.length){box.innerHTML='<div class="empty">実行期間を登録するとランキングが表示されます。</div>';return;}
+  box.innerHTML=rows.map((r,i)=>`<div class="rank-row"><div class="rank-no">${i+1}</div><div><b>${esc(r.m?.name||'削除済みの曼荼羅')}</b><div class="small">行動 ${r.actions}件</div></div><div class="rank-period"><b>${esc(r.p.name)}</b><div class="small">${r.p.start}〜${r.p.end}</div></div><div class="rank-blocks small">活動 ${r.s.activeBlocks}/8ブロック</div><div class="rank-points">${fmt(r.s.total)}点</div></div>`).join('');
+}
+function editAction(id){
+  const a=db.actions.find(x=>x.id===id);if(!a)return;
+  state.current=a.mandalaId;state.period=a.periodId;state.editAction=a.id;state.selected=[...a.cells];
+  syncSelects();renderAll();
+  $('#aDate').value=a.date;$('#aContent').value=a.content;$('#aMemo').value=a.memo;
+  $('#saveA').textContent='更新';showView('input');window.scrollTo({top:0,behavior:'smooth'});
+}
+function removeAction(id){
+  if(!confirm('この行動記録を削除しますか？'))return;
+  run(()=>deleteAction(id));commit();toast('削除しました。');
+}
+function openModal(title,body,ok){$('#modalTitle').textContent=title;$('#modalBody').innerHTML=body;$('#modal').classList.add('on');$('#modalOk').onclick=ok;}
+function closeModal(){$('#modal').classList.remove('on');}
+function todayWithin(p){const t=new Date().toLocaleDateString('sv-SE');return t<p.start?p.start:t>p.end?p.end:t;}
+function heat(n){return n>=10?'#08766e':n>=7?'#2ba99d':n>=4?'#72cfc4':n>=2?'#b8e5df':'#e7f6f4';}
+function heatRatio(r){return r>=.8?'#08766e':r>=.6?'#2ba99d':r>=.4?'#72cfc4':r>=.2?'#b8e5df':'#e7f6f4';}
+function fmt(n){return Number.isInteger(Number(n))?String(n):Number(n).toFixed(1);}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+let toastTimer;
+function toast(msg,bad){
+  const t=$('#toast');t.textContent=msg;t.style.background=bad?'#8f2d25':'#123f3b';t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+/* ===== インポート / エクスポート ===== */
+function parseCsv(text){
+  const rows=[];let row=[],cell='',inQ=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(inQ){
+      if(c==='"'){if(text[i+1]==='"'){cell+='"';i++;}else inQ=false;}
+      else cell+=c;
+    }else if(c==='"')inQ=true;
+    else if(c===','){row.push(cell);cell='';}
+    else if(c==='\n'||c==='\r'){
+      if(c==='\r'&&text[i+1]==='\n')i++;
+      row.push(cell);cell='';rows.push(row);row=[];
+    }else cell+=c;
+  }
+  if(cell!==''||row.length){row.push(cell);rows.push(row);}
+  return rows.filter(r=>r.some(v=>String(v).trim()!==''));
+}
+function csvToObjects(text){
+  const rows=parseCsv(text);if(rows.length<2)return{headers:rows[0]||[],objects:[]};
+  const headers=rows[0].map(h=>String(h).trim());
+  const objects=rows.slice(1).map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]??''])));
+  return{headers,objects};
+}
+function sheetRowToRecord(kind,r){
+  if(kind==='mandalas'){
+    let grid=[];try{grid=JSON.parse(r.GridJSON||'[]');}catch(e){}
+    return{id:String(r.ID),name:String(r.Name||''),grid:normalizeGrid(grid),createdAt:String(r.CreatedAt||''),updatedAt:String(r.UpdatedAt||'')};
+  }
+  if(kind==='periods')return{id:String(r.ID),mandalaId:String(r.MandalaID),name:String(r.Name||''),start:String(r.StartDate||'').slice(0,10),end:String(r.EndDate||'').slice(0,10),createdAt:String(r.CreatedAt||''),updatedAt:String(r.UpdatedAt||'')};
+  return{id:String(r.ID),mandalaId:String(r.MandalaID),periodId:String(r.PeriodID||''),date:String(r.ActionDate||'').slice(0,10),content:String(r.Content||''),memo:String(r.Memo||''),cells:[r.Cell1,r.Cell2].filter(v=>v!==''&&v!=null).map(Number),createdAt:String(r.CreatedAt||''),updatedAt:String(r.UpdatedAt||'')};
+}
+function importRecords(incoming){
+  const counts={mandalas:0,periods:0,actions:0,skipped:0};
+  ['mandalas','periods','actions'].forEach(kind=>{
+    const existing=new Set(db[kind].map(x=>x.id));
+    (incoming[kind]||[]).forEach(rec=>{
+      if(!rec.id||existing.has(rec.id)){counts.skipped++;return;}
+      db[kind].push(rec);existing.add(rec.id);counts[kind]++;
+    });
+  });
+  return counts;
+}
+async function handleImport(files){
+  const total={mandalas:0,periods:0,actions:0,skipped:0};
+  for(const file of files){
+    const text=await file.text();
+    let incoming=null;
+    if(/\.json$/i.test(file.name)||text.trim().startsWith('{')){
+      const j=JSON.parse(text);
+      if(j.mandalas||j.periods||j.actions)incoming=normalizeDb(j);
+      else incoming={
+        mandalas:(j.Mandalas||[]).map(r=>sheetRowToRecord('mandalas',r)),
+        periods:(j.Periods||[]).map(r=>sheetRowToRecord('periods',r)),
+        actions:(j.Actions||[]).map(r=>sheetRowToRecord('actions',r))
+      };
+    }else{
+      const{headers,objects}=csvToObjects(text);
+      const kind=headers.includes('GridJSON')?'mandalas':headers.includes('StartDate')?'periods':headers.includes('ActionDate')?'actions':null;
+      if(!kind)throw new Error(file.name+': シート形式を判定できませんでした（見出し行を確認してください）。');
+      incoming={mandalas:[],periods:[],actions:[]};
+      incoming[kind]=objects.filter(r=>r.ID).map(r=>sheetRowToRecord(kind,r));
+    }
+    const c=importRecords(incoming);
+    Object.keys(total).forEach(k=>total[k]+=c[k]);
+  }
+  commit();
+  const msg=`インポート完了：曼荼羅${total.mandalas}件、実行期間${total.periods}件、行動記録${total.actions}件（既存IDスキップ${total.skipped}件）`;
+  $('#importStatus').textContent=msg;toast(msg);
+}
+function download(name,content,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+function csvEscape(v){const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+function toCsv(headers,rows){return '﻿'+[headers,...rows].map(r=>r.map(csvEscape).join(',')).join('\r\n');}
+function exportJson(){download('mandala-data.json',JSON.stringify(db,null,2),'application/json');}
+function exportCsv(){
+  download('Mandalas.csv',toCsv(['ID','Name','GridJSON','CreatedAt','UpdatedAt'],db.mandalas.map(m=>[m.id,m.name,JSON.stringify(m.grid),m.createdAt,m.updatedAt])),'text/csv');
+  download('Periods.csv',toCsv(['ID','MandalaID','Name','StartDate','EndDate','CreatedAt','UpdatedAt'],db.periods.map(p=>[p.id,p.mandalaId,p.name,p.start,p.end,p.createdAt,p.updatedAt])),'text/csv');
+  download('Actions.csv',toCsv(['ID','MandalaID','PeriodID','ActionDate','Content','Memo','Cell1','Cell2','CreatedAt','UpdatedAt'],db.actions.map(a=>[a.id,a.mandalaId,a.periodId,a.date,a.content,a.memo,a.cells[0]??'',a.cells[1]??'',a.createdAt,a.updatedAt])),'text/csv');
+}
+
+/* ===== 設定・初期化 ===== */
+function fillSettingsForm(){
+  $('#cfgToken').value=settings.token||'';
+  $('#cfgOwner').value=settings.owner;$('#cfgRepo').value=settings.repo;$('#cfgBranch').value=settings.branch;
+}
+function bind(){
+  $$('.tabs button').forEach(b=>b.onclick=()=>showView(b.dataset.view));
+  const switchMandala=v=>{state.current=v;state.period='';state.selected=[];state.editAction='';syncSelects();renderAll();};
+  $('#mSelect').onchange=e=>switchMandala(e.target.value);
+  $('#aMandala').onchange=e=>switchMandala(e.target.value);
+  $('#aPeriod').onchange=e=>{state.period=e.target.value;$('#aDate').value='';renderInput();};
+  $('#hMandala').onchange=()=>{syncPeriodSelects();renderHistory();};
+  $('#hPeriod').onchange=renderHistory;$('#hOrder').onchange=renderHistory;
+  $('#newM').onclick=()=>mandalaModal();
+  $('#editM').onclick=()=>mandalaModal(current());
+  $('#dupM').onclick=duplicateModal;
+  $('#delM').onclick=deleteMandalaUI;
+  $('#newPeriod').onclick=()=>periodModal();
+  $('#editPeriod').onclick=()=>periodModal(currentPeriod());
+  $('#delPeriod').onclick=deletePeriodUI;
+  $('#saveA').onclick=saveActionUI;
+  $('#clearA').onclick=clearAction;
+  $('#modalCancel').onclick=closeModal;
+  $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
+  $('#cfgSave').onclick=async()=>{
+    settings={token:$('#cfgToken').value.trim(),owner:$('#cfgOwner').value.trim()||'yunagayoshi',repo:$('#cfgRepo').value.trim()||'mandala-action-tracker-data',branch:$('#cfgBranch').value.trim()||'main',path:'data.json'};
+    saveSettings();
+    try{
+      const remote=settings.token?await ghFetch():null;
+      if(remote&&(remote.data.mandalas.length||remote.data.actions.length)){
+        if(confirm('GitHub上に既存データがあります。読み込んでこの端末の表示を置き換えますか？（キャンセルすると、この端末のデータをGitHubへ保存します）')){
+          db=remote.data;remoteSha=remote.sha;
+        }else remoteSha=remote.sha;
+      }else if(remote)remoteSha=remote.sha;
+      else remoteSha=null;
+      computeScores();ensureSelection();syncSelects();renderAll();
+      await persist();
+      $('#cfgStatus').textContent=settings.token?'接続しました。データはGitHubに保存されます。':'トークン未入力のためローカル試用モードです。';
+      toast('設定を保存しました。');
+    }catch(e){$('#cfgStatus').textContent='接続エラー：'+e.message;toast(e.message,true);}
+  };
+  $('#cfgReload').onclick=async()=>{
+    try{await loadRemote();$('#cfgStatus').textContent='GitHubから再読込しました。';toast('再読込しました。');}
+    catch(e){toast(e.message,true);}
+  };
+  $('#cfgClear').onclick=()=>{
+    if(!confirm('この端末に保存されたトークンを消去しますか？（GitHub上のデータは消えません）'))return;
+    settings.token='';saveSettings();fillSettingsForm();renderAll();setSync('ローカル試用モード');
+    $('#cfgStatus').textContent='トークンを消去しました。ローカル試用モードです。';
+  };
+  $('#importFile').onchange=async e=>{
+    if(!e.target.files.length)return;
+    try{await handleImport([...e.target.files]);}
+    catch(err){$('#importStatus').textContent='インポートエラー：'+err.message;toast(err.message,true);}
+    e.target.value='';
+  };
+  $('#exportJson').onclick=exportJson;
+  $('#exportCsv').onclick=exportCsv;
+}
+async function init(){
+  try{db=normalizeDb(JSON.parse(localStorage.getItem(LS_CACHE)||'null'));}catch(e){db={mandalas:[],periods:[],actions:[]};}
+  bind();fillSettingsForm();
+  computeScores();ensureSelection();syncSelects();renderAll();
+  setSync(settings.token?'GitHub接続中…':'ローカル試用モード');
+  if(settings.token){
+    try{await loadRemote();}
+    catch(e){setSync('同期エラー');toast('GitHub読込エラー：'+e.message+'（端末内のキャッシュを表示しています）',true);}
+  }
+}
+document.addEventListener('DOMContentLoaded',init);
+</script></body></html>
